@@ -1,3 +1,4 @@
+import { resolveStation, type StationRef } from "./catalog";
 import { Emitter } from "./emitter";
 import { proxyUrl } from "./proxy";
 import { DEFAULT_FORMATS, isSecureUrl, orderStreams } from "./streams";
@@ -67,8 +68,8 @@ export class WebPlayer extends Emitter<PlayerEvents> {
     return [...secure, ...proxied];
   }
 
-  async play(station?: RadioStation): Promise<void> {
-    const target = station ?? this.station;
+  async play(station?: StationRef): Promise<void> {
+    const target = station === undefined ? this.station : resolveStation(station, this.options.catalog);
     if (!target) throw new Error("No station selected");
 
     const attempt = ++this.attempt;

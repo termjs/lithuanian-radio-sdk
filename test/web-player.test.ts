@@ -108,6 +108,14 @@ describe("WebPlayer", () => {
     expect(audio.src).toBe("/api/radio?url=" + encodeURIComponent("http://c/3.mp3"));
   });
 
+  it("plays a built-in station by name", async () => {
+    const { audio, player } = setup();
+    await player.play("zip fm is kasetes");
+    expect(player.getCurrentStation()?.id).toBe("zipfm-kasete");
+    expect(audio.src).toBe("https://klausyk.radijas.lt/listen/is-kasetes/live");
+    await expect(player.play("no such station")).rejects.toThrow(/Unknown station/);
+  });
+
   it("errors clearly when no stream is playable", async () => {
     const only = defineStation({ id: "x", name: "X", genres: [], streams: [{ url: "http://x/a.mp3", format: "mp3" }] });
     const { player } = setup();

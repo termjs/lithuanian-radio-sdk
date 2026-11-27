@@ -32,6 +32,7 @@ export interface PlayerOptions {
   audio?: HTMLAudioElement;
   hls?: HlsConstructor;
   proxy?: string | ((url: string) => string);
+  catalog?: import("./catalog").RadioCatalog;
 }
 
 export interface HlsInstance {

@@ -14,6 +14,7 @@ import { RadioCatalog } from "lithuanian-radio-sdk";
 const radio = new RadioCatalog();
 
 radio.getStations();
+radio.findStation("zip fm is kasetes");
 radio.getStation("zipfm");
 radio.requireStation("m1");
 radio.searchStations("ziniu");
@@ -21,7 +22,16 @@ radio.getByGenre("rock");
 radio.getGenres();
 ```
 
-Search ignores case and Lithuanian diacritics, so `"ziniu"` finds Žinių radijas.
+| Method                  | Returns                                                         |
+| ----------------------- | --------------------------------------------------------------- |
+| `findStation(nameOrId)` | One station by ID or name, or `undefined`                       |
+| `getStation(id)`        | One station by exact ID, or `undefined`                         |
+| `requireStation(id)`    | One station by exact ID. Throws if the ID is unknown            |
+| `searchStations(query)` | Every station whose ID, name, description, city or genres match |
+| `getByGenre(genre)`     | Every station with that genre                                   |
+| `getGenres()`           | All genres, sorted                                              |
+
+`findStation` is the one to use for user input, such as a Discord command. It ignores case, Lithuanian diacritics, spaces and dashes, so `"zip fm is kasetes"`, `"ZIP FM Iš kasetės"` and `"zipfm-kasete"` all find the same station. A partial name like `"power hit"` returns the first station that starts with it. `searchStations` follows the same rules, but returns every match.
 
 Each station lists one or more streams, ordered by preference. `streamUrl` is the first one.
 
@@ -56,16 +66,17 @@ radio.addStation({
 ## Web player
 
 ```ts
-import { RadioCatalog, WebPlayer } from "lithuanian-radio-sdk";
+import { WebPlayer } from "lithuanian-radio-sdk";
 
-const radio = new RadioCatalog();
 const player = new WebPlayer({ volume: 0.7 });
 
 player.on("playing", (station) => console.log("Now playing", station.name));
 player.on("error", (error) => console.error(error.message));
 
-button.onclick = () => player.play(radio.requireStation("zipfm"));
+button.onclick = () => player.play("ZIP FM Iš kasetės");
 ```
+
+`play()` accepts a station name, an ID or a station object. Names are matched the same way as `findStation`, and an unknown name throws.
 
 What the player does:
 
@@ -77,7 +88,7 @@ What the player does:
 
 | Method                                       | Description                                             |
 | -------------------------------------------- | ------------------------------------------------------- |
-| `play(station?)`                             | Play a station, or restart the current one              |
+| `play(nameOrStation?)`                       | Play a station, or restart the current one              |
 | `pause()` / `resume()` / `toggle()`          | Pause control. `resume()` reconnects to the live stream |
 | `stop()`                                     | Stop and clear the current station                      |
 | `setVolume(0..1)` / `getVolume()`            | Volume                                                  |
@@ -102,8 +113,11 @@ new WebPlayer({
   audio: existingAudioElement,
   hls: Hls,
   proxy: "/api/radio",
+  catalog: myCatalog,
 });
 ```
+
+Pass `catalog` when you have added your own stations, so that `play("My Station")` can find them.
 
 ### Playing every station on an HTTPS site
 
@@ -186,24 +200,40 @@ import {
   createAudioResource,
   joinVoiceChannel,
 } from "@discordjs/voice";
+import type { ChatInputCommandInteraction, GuildMember } from "discord.js";
 import { RadioCatalog, getWorkingStreamUrl } from "lithuanian-radio-sdk/node";
 
 const radio = new RadioCatalog();
-const url = await getWorkingStreamUrl(radio.requireStation("powerhitradio"));
-
 const player = createAudioPlayer();
-player.play(createAudioResource(url));
-joinVoiceChannel({ channelId, guildId, adapterCreator }).subscribe(player);
+
+export async function radioCommand(interaction: ChatInputCommandInteraction) {
+  const name = interaction.options.getString("station", true);
+  const station = radio.findStation(name);
+  if (!station) return interaction.reply(`Station "${name}" not found`);
+
+  const channel = (interaction.member as GuildMember).voice.channel;
+  if (!channel) return interaction.reply("Join a voice channel first");
+
+  await interaction.deferReply();
+  const url = await getWorkingStreamUrl(station);
+  player.play(createAudioResource(url));
+  joinVoiceChannel({
+    channelId: channel.id,
+    guildId: channel.guild.id,
+    adapterCreator: channel.guild.voiceAdapterCreator,
+  }).subscribe(player);
+  await interaction.editReply(`Now playing ${station.name}`);
+}
 ```
 
-`getWorkingStreamUrl` checks each of the station's streams in turn and returns the first one that answers. If you want the audio bytes yourself, use `openStream`:
+`getWorkingStreamUrl` checks each of the station's streams in turn and returns the first one that answers. It accepts a name, an ID or a station object, the same as `play()`, and throws if the station is unknown or none of its streams work.
+
+For a command's autocomplete, list the stations with `radio.searchStations(input)`. If you want the audio bytes yourself, use `openStream`:
 
 ```ts
 import { openStream } from "lithuanian-radio-sdk/node";
 
-const { stream, source, icyName, abort } = await openStream(
-  radio.requireStation("zipfm"),
-);
+const { stream, source, icyName, abort } = await openStream("zip fm");
 stream.pipe(somewhere);
 ```
 
@@ -291,4 +321,5 @@ npm run build && npm run check:streams
 - `genre: string` has become `genres: string[]`. The new `streams` array sits alongside `streamUrl`.
 - `addStation` only changes the catalog instance you call it on. It no longer changes the shared station list.
 - Event handlers receive typed arguments, and `on()` returns an unsubscribe function.
-- `zipfm-kasete` now uses the official ZIP FM stream. The old radioking URL returned `401 You need to authenticate`, so the browser showed a text page and no audio played.
+- All station IDs from 1.x still exist: `zipfm`, `zipfm-kasete`, `m1`, `m1-plius`, `m1-dance`, `m1-laluna` and `m1-lietus`.
+- ZIP FM Iš kasetės (`zipfm-kasete`) is still in the list, with a new stream URL. Its old radioking URL returned `401 You need to authenticate`, so the browser showed a text page and no audio played. It now uses the stream that zipfm.lt itself plays.

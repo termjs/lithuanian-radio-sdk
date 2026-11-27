@@ -5,6 +5,12 @@ function normalize(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
+function compact(value: string): string {
+  return normalize(value).replace(/[^a-z0-9]/g, "");
+}
+
+export type StationRef = RadioStation | string;
+
 export class RadioCatalog {
   private stations: Map<string, RadioStation>;
 
@@ -23,6 +29,27 @@ export class RadioCatalog {
   requireStation(id: string): RadioStation {
     const station = this.stations.get(id);
     if (!station) throw new Error(`Unknown station "${id}"`);
+    return station;
+  }
+
+  findStation(query: string): RadioStation | undefined {
+    const byId = this.stations.get(query);
+    if (byId) return byId;
+    const q = compact(query);
+    if (!q) return undefined;
+    const all = this.getStations();
+    const keys = (s: RadioStation) => [compact(s.id), compact(s.name)];
+    return (
+      all.find((s) => keys(s).includes(q)) ??
+      all.find((s) => keys(s).some((k) => k.startsWith(q))) ??
+      all.find((s) => keys(s).some((k) => k.includes(q)))
+    );
+  }
+
+  resolve(ref: StationRef): RadioStation {
+    if (typeof ref !== "string") return ref;
+    const station = this.findStation(ref);
+    if (!station) throw new Error(`Unknown station "${ref}"`);
     return station;
   }
 
@@ -58,3 +85,9 @@ export class RadioCatalog {
 }
 
 export { RadioCatalog as LithuanianRadio };
+
+let defaultCatalog: RadioCatalog | undefined;
+
+export function resolveStation(ref: StationRef, catalog?: RadioCatalog): RadioStation {
+  return (catalog ?? (defaultCatalog ??= new RadioCatalog())).resolve(ref);
+}

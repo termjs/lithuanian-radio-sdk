@@ -1,14 +1,16 @@
 import { Readable } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { resolveStation, type RadioCatalog, type StationRef } from "./catalog";
 import { probeStream } from "./probe";
 import { createStreamProxy, type StreamProxyOptions } from "./proxy";
 import { orderStreams } from "./streams";
-import type { RadioStation, StationStream, StreamFormat, StreamPreference } from "./types";
+import type { StationStream, StreamFormat, StreamPreference } from "./types";
 
 export * from "./index";
 
 export interface OpenStreamOptions extends StreamPreference {
   timeoutMs?: number;
+  catalog?: RadioCatalog;
   headers?: Record<string, string>;
 }
 
@@ -22,7 +24,8 @@ export interface OpenedStream {
 
 const NODE_FORMATS: StreamFormat[] = ["mp3", "aac", "ogg"];
 
-export async function openStream(station: RadioStation, options: OpenStreamOptions = {}): Promise<OpenedStream> {
+export async function openStream(ref: StationRef, options: OpenStreamOptions = {}): Promise<OpenedStream> {
+  const station = resolveStation(ref, options.catalog);
   const candidates = orderStreams(station, { formats: options.formats ?? NODE_FORMATS, secureOnly: options.secureOnly });
   const errors: string[] = [];
 
@@ -66,7 +69,8 @@ export async function openStream(station: RadioStation, options: OpenStreamOptio
   throw new Error(`Could not open "${station.name}": ${errors.join("; ") || "no compatible streams"}`);
 }
 
-export async function getWorkingStreamUrl(station: RadioStation, options: OpenStreamOptions = {}): Promise<string> {
+export async function getWorkingStreamUrl(ref: StationRef, options: OpenStreamOptions = {}): Promise<string> {
+  const station = resolveStation(ref, options.catalog);
   for (const source of orderStreams(station, { formats: options.formats ?? NODE_FORMATS, secureOnly: options.secureOnly })) {
     if ((await probeStream(source.url, { timeoutMs: options.timeoutMs })).ok) return source.url;
   }
