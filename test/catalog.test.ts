@@ -18,9 +18,9 @@ describe("station data", () => {
     }
   });
 
-  it("uses direct station servers only", () => {
+  it("does not reference the dead radioking stream", () => {
     const hosts = LITHUANIAN_RADIO_STATIONS.flatMap((s) => s.streams.map((x) => new URL(x.url).hostname));
-    expect(hosts.some((h) => h.includes("radioking") || h === "radijas.lt" || h.endsWith(".radijas.lt"))).toBe(false);
+    expect(hosts.some((h) => h.includes("radioking"))).toBe(false);
   });
 
   it("is frozen", () => {

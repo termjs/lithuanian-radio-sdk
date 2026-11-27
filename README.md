@@ -190,7 +190,7 @@ const { stream, source, icyName, abort } = await openStream(radio.requireStation
 stream.pipe(somewhere);
 ```
 
-Node helpers default to `mp3`, `aac` and `ogg`. To include HLS, pass `{ formats: ["mp3", "aac", "hls"] }`. ffmpeg handles HLS fine. Requires Node 18 or newer.
+Node helpers default to `mp3`, `aac` and `ogg`. To include HLS, pass `{ formats: ["mp3", "aac", "hls"] }`. ffmpeg handles HLS fine. Requires Node 20 or newer.
 
 ## Checking streams
 
@@ -273,4 +273,4 @@ npm run build && npm run check:streams
 
 ## License
 
-MIT © Kasparas Mickevičius
+MIT

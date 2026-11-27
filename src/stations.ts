@@ -7,6 +7,7 @@ export function defineStation(input: StationInput): RadioStation {
   return { ...input, streamUrl: input.streamUrl ?? input.streams[0].url };
 }
 
+const RADIJAS = "https://klausyk.radijas.lt/listen";
 const M1 = "https://radio.m-1.fm";
 const REVMA = "https://stream.rcs.revma.com";
 
@@ -22,6 +23,14 @@ const data: StationInput[] = [
       { url: "https://stream1.zipfm.lt/zipfm128.mp3", format: "mp3", bitrate: 128 },
       { url: "https://stream2.zipfm.lt/zipfm128.mp3", format: "mp3", bitrate: 128 },
     ],
+  },
+  {
+    id: "zipfm-kasete",
+    name: "ZIP FM Iš kasetės",
+    description: "90s and 2000s dance classics from ZIP FM.",
+    genres: ["dance", "90s", "retro"],
+    website: "https://zipfm.lt/",
+    streams: [{ url: `${RADIJAS}/is-kasetes/live`, format: "mp3", bitrate: 192 }],
   },
   {
     id: "m1",
@@ -127,6 +136,22 @@ const data: StationInput[] = [
     streams: [{ url: "https://stream1.relaxfm.lt/relaxfm128.mp3", format: "mp3", bitrate: 128 }],
   },
   {
+    id: "relaxfm-sentimentai",
+    name: "Relax FM Sentimentai",
+    description: "Nostalgic hits.",
+    genres: ["oldies", "easy listening"],
+    website: "https://senti.lt/",
+    streams: [{ url: `${RADIJAS}/sentimentai/live`, format: "mp3", bitrate: 192 }],
+  },
+  {
+    id: "relaxfm-100-hitu",
+    name: "Relax FM 100 hitų",
+    description: "The 100 most popular hits.",
+    genres: ["pop", "hits"],
+    website: "https://100hitu.lt/",
+    streams: [{ url: `${RADIJAS}/100hitu/live`, format: "mp3", bitrate: 192 }],
+  },
+  {
     id: "radiofiesta",
     name: "Radio Fiesta",
     description: "Lithuanian pop and dance music.",
@@ -146,12 +171,28 @@ const data: StationInput[] = [
     ],
   },
   {
+    id: "rockfm-web",
+    name: "Rock FM Web",
+    description: "Online-only Rock FM channel.",
+    genres: ["rock"],
+    website: "https://rockfm.lt/",
+    streams: [{ url: `${RADIJAS}/rockfm/radio.mp3`, format: "mp3", bitrate: 128 }],
+  },
+  {
     id: "radior",
     name: "Radio R",
     description: "Russian-language pop music.",
     genres: ["pop", "russian"],
     website: "https://radior.lt/",
     streams: [{ url: "https://stream1.relaxfm.lt/rrb128.mp3", format: "mp3", bitrate: 128 }],
+  },
+  {
+    id: "radior-energy",
+    name: "Radio R Energy",
+    description: "Dance music from Radio R.",
+    genres: ["dance", "russian"],
+    website: "https://radior.lt/",
+    streams: [{ url: `${RADIJAS}/energy/live`, format: "mp3", bitrate: 192 }],
   },
   {
     id: "ziniuradijas",

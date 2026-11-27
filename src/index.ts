@@ -7,4 +7,3 @@ export type { ProbeOptions } from "./probe";
 export { createStreamProxy, proxyUrl } from "./proxy";
 export type { StreamProxyOptions } from "./proxy";
 export { WebPlayer } from "./web-player";
-export { Emitter } from "./emitter";
