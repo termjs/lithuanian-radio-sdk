@@ -1,5 +1,7 @@
 import { Readable } from "node:stream";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { probeStream } from "./probe";
+import { createStreamProxy, type StreamProxyOptions } from "./proxy";
 import { orderStreams } from "./streams";
 import type { RadioStation, StationStream, StreamFormat, StreamPreference } from "./types";
 
@@ -69,4 +71,25 @@ export async function getWorkingStreamUrl(station: RadioStation, options: OpenSt
     if ((await probeStream(source.url, { timeoutMs: options.timeoutMs })).ok) return source.url;
   }
   throw new Error(`No working stream for "${station.name}"`);
+}
+
+export function createNodeStreamProxy(options: StreamProxyOptions = {}): (req: IncomingMessage, res: ServerResponse) => void {
+  const handle = createStreamProxy(options);
+  return (req, res) => {
+    const controller = new AbortController();
+    res.on("close", () => controller.abort());
+    const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+    handle(new Request(url, { signal: controller.signal }))
+      .then((response) => {
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        if (!response.body) return res.end();
+        Readable.fromWeb(response.body as import("node:stream/web").ReadableStream<Uint8Array>)
+          .on("error", () => res.destroy())
+          .pipe(res);
+      })
+      .catch(() => {
+        if (!res.headersSent) res.writeHead(502);
+        res.end();
+      });
+  };
 }

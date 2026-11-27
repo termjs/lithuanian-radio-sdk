@@ -101,6 +101,13 @@ describe("WebPlayer", () => {
     expect(loaded).toEqual(["https://d/live.m3u8"]);
   });
 
+  it("routes insecure streams through the proxy on secure pages", async () => {
+    const { audio, player } = setup({ proxy: "/api/radio" });
+    audio.failing.add("https://a/1.mp3").add("https://b/2.mp3");
+    await player.play(station);
+    expect(audio.src).toBe("/api/radio?url=" + encodeURIComponent("http://c/3.mp3"));
+  });
+
   it("errors clearly when no stream is playable", async () => {
     const only = defineStation({ id: "x", name: "X", genres: [], streams: [{ url: "http://x/a.mp3", format: "mp3" }] });
     const { player } = setup();

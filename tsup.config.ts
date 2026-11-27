@@ -7,5 +7,5 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   target: "es2022",
-  external: ["node:stream", "node:stream/web"],
+  external: ["node:stream", "node:stream/web", "node:http"],
 });

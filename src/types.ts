@@ -31,6 +31,7 @@ export interface PlayerOptions {
   secureOnly?: boolean;
   audio?: HTMLAudioElement;
   hls?: HlsConstructor;
+  proxy?: string | ((url: string) => string);
 }
 
 export interface HlsInstance {

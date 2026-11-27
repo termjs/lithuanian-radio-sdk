@@ -1,5 +1,6 @@
 import { Emitter } from "./emitter";
-import { DEFAULT_FORMATS, orderStreams } from "./streams";
+import { proxyUrl } from "./proxy";
+import { DEFAULT_FORMATS, isSecureUrl, orderStreams } from "./streams";
 import type { HlsInstance, PlayerEvents, PlayerOptions, RadioStation, StationStream, StreamFormat } from "./types";
 
 const HLS_MIME = "application/vnd.apple.mpegurl";
@@ -55,7 +56,15 @@ export class WebPlayer extends Emitter<PlayerEvents> {
   }
 
   playableStreams(station: RadioStation): StationStream[] {
-    return orderStreams(station, { formats: this.formats, secureOnly: this.secureOnly });
+    const all = orderStreams(station, { formats: this.formats });
+    if (!this.secureOnly) return all;
+    const secure = all.filter((s) => isSecureUrl(s.url));
+    const proxy = this.options.proxy;
+    if (!proxy) return secure;
+    const proxied = all
+      .filter((s) => !isSecureUrl(s.url) && s.format !== "hls")
+      .map((s) => ({ ...s, url: proxyUrl(proxy, s.url) }));
+    return [...secure, ...proxied];
   }
 
   async play(station?: RadioStation): Promise<void> {

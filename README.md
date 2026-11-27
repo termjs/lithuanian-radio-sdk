@@ -66,7 +66,7 @@ button.onclick = () => player.play(radio.requireStation("zipfm"));
 What the player does:
 
 - If a stream fails, it moves on to the station's next stream.
-- On an `https:` page it skips `http://` streams, because browsers block them as mixed content. Override this with `secureOnly`.
+- On an `https:` page it skips `http://` streams, because browsers block them as mixed content. If you set `proxy`, it plays them through your own server instead (see below). Override this with `secureOnly`.
 - HLS streams (LRT, Jazz FM) play where the browser supports HLS natively (Safari, recent Chrome). Elsewhere, pass [hls.js](https://github.com/video-dev/hls.js) in as `hls`.
 - When you start a new station before the last one has loaded, the old request is cancelled.
 - Browsers only allow audio to start after a user action such as a click, so call `play()` from a click handler.
@@ -97,8 +97,38 @@ new WebPlayer({
   secureOnly: true,
   audio: existingAudioElement,
   hls: Hls,
+  proxy: "/api/radio",
 });
 ```
+
+### Playing every station on an HTTPS site
+
+A few stations only broadcast over `http://`. To play them on an HTTPS site, add the built-in proxy to your backend and pass its path as `proxy`. It only forwards URLs from the station list, so it can't be used as an open proxy.
+
+Next.js (App Router), `app/api/radio/route.ts`:
+
+```ts
+import { createStreamProxy } from "lithuanian-radio-sdk";
+
+export const dynamic = "force-dynamic";
+export const GET = createStreamProxy();
+```
+
+Express or `node:http`:
+
+```ts
+import { createNodeStreamProxy } from "lithuanian-radio-sdk/node";
+
+app.get("/api/radio", createNodeStreamProxy());
+```
+
+Then:
+
+```ts
+const player = new WebPlayer({ proxy: "/api/radio" });
+```
+
+`createStreamProxy` uses only the standard `Request` and `Response`, so it also runs in Cloudflare Workers, Deno and Bun. Pass `{ stations }` if you added your own stations to the allow list.
 
 ### React
 
@@ -181,7 +211,7 @@ npm run build && npm run check:streams
 
 ## Station list
 
-"HTTPS" means the station has at least one `https://` stream. Stations marked "no" will not play on an HTTPS website. They still work in Node.js and Discord bots.
+"HTTPS" means the station has at least one `https://` stream. Stations marked "no" need the proxy above to play on an HTTPS website. They work directly in Node.js and Discord bots.
 
 | ID | Name | Genres | Formats | HTTPS |
 | --- | --- | --- | --- | --- |
