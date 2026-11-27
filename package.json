@@ -1,39 +1,76 @@
 {
   "name": "lithuanian-radio-sdk",
-  "version": "1.0.0",
-  "description": "Production-ready TypeScript SDK for streaming Lithuanian radio stations in web applications. This package provides easy-to-use APIs for accessing and playing Lithuanian radio stations with full TypeScript support.",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "scripts": {
-    "build": "tsc",
-    "prepare": "npm run build",
-    "test": "jest",
-    "lint": "eslint src --ext .ts"
-  },
+  "version": "2.0.0",
+  "description": "Lithuanian radio stations with verified stream URLs, a browser player and a Node.js stream helper for Discord bots.",
   "keywords": [
     "lithuania",
+    "lietuva",
     "radio",
+    "radijas",
     "streaming",
+    "icecast",
     "audio",
-    "music",
-    "player"
+    "player",
+    "discord",
+    "discord-bot"
   ],
-  "author": "Kasparas Mickevičius",
-  "license": "MIT",
+  "homepage": "https://github.com/termjs/lithuanian-radio-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/termjs/lithuanian-radio-sdk/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/termjs/lithuanian-radio-sdk.git"
   },
-  "devDependencies": {
-    "@types/node": "^20.19.24",
-    "@typescript-eslint/eslint-plugin": "^8.15.0",
-    "@typescript-eslint/parser": "^8.15.0",
-    "eslint": "^9.15.0",
-    "typescript": "^5.9.3"
+  "license": "MIT",
+  "author": "Kasparas Mickevičius",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "check:streams": "node scripts/check-streams.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsup": "^9.0.0",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2"
+  }
 }

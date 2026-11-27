@@ -1,24 +1,69 @@
+export type StreamFormat = "mp3" | "aac" | "ogg" | "hls";
+
+export interface StationStream {
+  url: string;
+  format: StreamFormat;
+  bitrate?: number;
+}
+
 export interface RadioStation {
   id: string;
   name: string;
-  description: string;
-  streamUrl: string;
+  description?: string;
+  genres: string[];
+  city?: string;
   website?: string;
-  genre?: string;
-  country: string;
+  streams: StationStream[];
+  streamUrl: string;
 }
 
-export interface PlayerEvents {
-  play: () => void;
-  pause: () => void;
-  stop: () => void;
-  error: (error: Error) => void;
-  volumeChange: (volume: number) => void;
-  stationChange: (station: RadioStation) => void;
+export type StationInput = Omit<RadioStation, "streamUrl"> & { streamUrl?: string };
+
+export interface StreamPreference {
+  formats?: StreamFormat[];
+  secureOnly?: boolean;
 }
 
 export interface PlayerOptions {
-  autoplay?: boolean;
   volume?: number;
   preload?: boolean;
+  formats?: StreamFormat[];
+  secureOnly?: boolean;
+  audio?: HTMLAudioElement;
+  hls?: HlsConstructor;
+}
+
+export interface HlsInstance {
+  loadSource(url: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+}
+
+export interface HlsConstructor {
+  new (): HlsInstance;
+  isSupported(): boolean;
+}
+
+export interface PlayerEvents {
+  play: [];
+  pause: [];
+  stop: [];
+  loading: [station: RadioStation];
+  playing: [station: RadioStation];
+  error: [error: Error];
+  volumeChange: [volume: number];
+  stationChange: [station: RadioStation];
+}
+
+export interface ProbeResult {
+  url: string;
+  ok: boolean;
+  status?: number;
+  finalUrl?: string;
+  contentType?: string;
+  detected?: StreamFormat | "html" | "unknown";
+  icyName?: string;
+  bitrate?: number;
+  cors?: boolean;
+  error?: string;
 }
